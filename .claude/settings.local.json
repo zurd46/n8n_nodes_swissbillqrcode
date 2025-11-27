@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(npx vercel:*)",
+      "Bash(npm run build:*)",
+      "Bash(npx ts-node:*)",
+      "Bash(set \"MONGODB_URI=***REMOVED***\")",
+      "Bash(npx dotenv:*)",
+      "Bash(node -e:*)",
+      "Bash(node scripts/create-admin.mjs:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

@@ -3,7 +3,7 @@
 import { SessionProvider, useSession, signOut } from 'next-auth/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useTheme } from '@/lib/theme-provider';
+import { useState, useEffect } from 'react';
 
 // Icons
 function DashboardIcon({ className }: { className?: string }) {
@@ -55,15 +55,32 @@ function LogoutIcon({ className }: { className?: string }) {
 }
 
 function ThemeToggle() {
-  const { theme, setTheme, resolvedTheme } = useTheme();
+  const [isDark, setIsDark] = useState(true);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    const stored = localStorage.getItem('license-manager-theme');
+    setIsDark(stored !== 'light');
+  }, []);
+
+  const toggleTheme = () => {
+    const newTheme = isDark ? 'light' : 'dark';
+    setIsDark(!isDark);
+    localStorage.setItem('license-manager-theme', newTheme);
+    document.documentElement.classList.remove('light', 'dark');
+    document.documentElement.classList.add(newTheme);
+  };
+
+  if (!mounted) return null;
 
   return (
     <button
-      onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+      onClick={toggleTheme}
       className="p-2 rounded-lg transition-colors hover:bg-[var(--bg-tertiary)]"
-      title={resolvedTheme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+      title={isDark ? 'Light Mode' : 'Dark Mode'}
     >
-      {resolvedTheme === 'dark' ? (
+      {isDark ? (
         <SunIcon className="w-5 h-5 text-[var(--text-muted)]" />
       ) : (
         <MoonIcon className="w-5 h-5 text-[var(--text-muted)]" />

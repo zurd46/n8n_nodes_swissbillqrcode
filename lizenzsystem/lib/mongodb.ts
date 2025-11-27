@@ -25,7 +25,7 @@ if (process.env.NODE_ENV === 'development') {
 
 export async function getDb(): Promise<Db> {
   const client = await clientPromise;
-  return client.db('swissqrbill');
+  return client.db('zlizenz');
 }
 
 export default clientPromise;

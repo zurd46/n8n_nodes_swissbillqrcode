@@ -17,7 +17,7 @@ const handler = NextAuth({
         }
 
         const client = await clientPromise;
-        const db = client.db('swissqrbill');
+        const db = client.db('zlizenz');
 
         const admin = await db.collection('admins').findOne({
           email: credentials.email

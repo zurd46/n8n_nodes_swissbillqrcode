@@ -13,7 +13,7 @@ import bcrypt from 'bcryptjs';
 
 // Konfiguration - HIER ANPASSEN!
 const ADMIN_EMAIL = 'admin@swissqrbill.ch';
-const ADMIN_PASSWORD = 'SICHERES_PASSWORT_HIER'; // ÄNDERN!
+const ADMIN_PASSWORD = '***REMOVED***'; // ÄNDERN!
 const ADMIN_NAME = 'Admin';
 
 async function createAdmin() {
@@ -31,7 +31,7 @@ async function createAdmin() {
     await client.connect();
     console.log('Mit MongoDB verbunden...');
 
-    const db = client.db('swissqrbill');
+    const db = client.db('zlizenz');
 
     // Prüfen ob Admin bereits existiert
     const existing = await db.collection('admins').findOne({ email: ADMIN_EMAIL });

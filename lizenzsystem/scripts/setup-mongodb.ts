@@ -21,7 +21,7 @@ async function setupIndexes() {
     await client.connect();
     console.log('Mit MongoDB verbunden...');
 
-    const db = client.db('swissqrbill');
+    const db = client.db('zlizenz');
 
     console.log('Erstelle Indexes...');
 
