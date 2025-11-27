@@ -1,20 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
-import crypto from 'crypto';
+import { generateApiKey, getPlanLimit, PRODUCTS } from '@/lib/products';
 
 // Admin Auth Check
 function isAdmin(request: NextRequest): boolean {
   const authHeader = request.headers.get('authorization');
   return authHeader === `Bearer ${process.env.ADMIN_API_KEY}`;
 }
-
-const planLimits: Record<string, number> = {
-  free: 50,
-  starter: 500,
-  pro: 2000,
-  business: 10000,
-  enterprise: 999999
-};
 
 // GET: Alle Lizenzen abrufen
 export async function GET(request: NextRequest) {
@@ -28,8 +20,20 @@ export async function GET(request: NextRequest) {
   // Filter-Optionen
   const filter: any = {};
   if (searchParams.get('plan')) filter.plan = searchParams.get('plan');
+  if (searchParams.get('product')) filter.productSlug = searchParams.get('product');
   if (searchParams.get('isActive')) filter.isActive = searchParams.get('isActive') === 'true';
   if (searchParams.get('email')) filter.email = { $regex: searchParams.get('email'), $options: 'i' };
+  if (searchParams.get('stripeStatus')) filter['stripe.subscriptionStatus'] = searchParams.get('stripeStatus');
+  if (searchParams.get('hasPaid')) {
+    if (searchParams.get('hasPaid') === 'true') {
+      filter['stripe.subscriptionStatus'] = 'active';
+    } else {
+      filter.$or = [
+        { 'stripe.subscriptionStatus': { $ne: 'active' } },
+        { stripe: null }
+      ];
+    }
+  }
 
   // Pagination
   const page = parseInt(searchParams.get('page') || '1');
@@ -66,15 +70,22 @@ export async function POST(request: NextRequest) {
   const db = await getDb();
   const body = await request.json();
 
-  const { email, plan, monthlyLimit, expiresAt, metadata } = body;
+  const { email, plan, productSlug, monthlyLimit, expiresAt, metadata } = body;
 
   // Validierung
   if (!email || !plan) {
     return NextResponse.json({ error: 'Email and plan required' }, { status: 400 });
   }
 
+  // Produkt validieren (default: swissqrbill)
+  const product = productSlug || 'swissqrbill';
+  const productExists = PRODUCTS.find(p => p.slug === product);
+  if (!productExists) {
+    return NextResponse.json({ error: 'Invalid product' }, { status: 400 });
+  }
+
   // API Key generieren
-  const apiKey = `sqb_live_${crypto.randomBytes(16).toString('hex')}`;
+  const apiKey = generateApiKey(product, 'live');
 
   // Nächsten Monatsersten berechnen
   const nextMonth = new Date();
@@ -85,8 +96,9 @@ export async function POST(request: NextRequest) {
   const newLicense = {
     apiKey,
     email,
+    productSlug: product,
     plan,
-    monthlyLimit: monthlyLimit || planLimits[plan] || 100,
+    monthlyLimit: monthlyLimit || getPlanLimit(product, plan),
     currentUsage: 0,
     usageResetAt: nextMonth,
     isActive: true,

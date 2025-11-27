@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
+import { getProductFromApiKey, getProduct } from '@/lib/products';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { api_key, action } = body;
+    const { api_key, action, product } = body;
 
     if (!api_key) {
       return NextResponse.json(
@@ -15,6 +16,10 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // Produkt aus API Key oder Request ermitteln
+    const productSlug = product || getProductFromApiKey(api_key);
+    const productInfo = productSlug ? getProduct(productSlug) : null;
 
     const db = await getDb();
 
@@ -81,13 +86,15 @@ export async function POST(request: NextRequest) {
       // Usage Log erstellen
       await db.collection('usageLogs').insertOne({
         licenseKeyId: license._id,
+        productSlug: license.productSlug || productSlug,
         timestamp: new Date(),
         action: action || 'unknown',
         success: true,
         metadata: {
           ip: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip'),
           userAgent: request.headers.get('user-agent'),
-          country: request.headers.get('x-vercel-ip-country')
+          country: request.headers.get('x-vercel-ip-country'),
+          nodeVersion: request.headers.get('x-node-version')
         }
       });
     }
@@ -96,6 +103,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       valid: true,
       plan: license.plan,
+      product: license.productSlug || productSlug,
+      productName: productInfo?.name,
       remaining: remaining - (action && action !== 'test_connection' ? 1 : 0),
       limit: license.monthlyLimit,
       reset_at: license.usageResetAt
