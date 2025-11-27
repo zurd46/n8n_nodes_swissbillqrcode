@@ -12,7 +12,13 @@
       "Bash(cat:*)",
       "Bash(findstr:*)",
       "Bash(node scripts/fix-env.mjs:*)",
-      "Bash(powershell -Command \"Write-Output ''***REMOVED***'' | npx vercel env add ADMIN_API_KEY production --force\")"
+      "Bash(powershell -Command \"Write-Output ''***REMOVED***'' | npx vercel env add ADMIN_API_KEY production --force\")",
+      "Bash(powershell -Command \"Write-Output ''***REMOVED***'' | npx vercel env add ADMIN_API_KEY preview --force\")",
+      "Bash(powershell -Command \"Write-Output ''***REMOVED***'' | npx vercel env add ADMIN_API_KEY development --force\")",
+      "Bash(powershell -Command \"Write-Output ''***REMOVED***'' | npx vercel env add NEXT_PUBLIC_ADMIN_KEY production --force\")",
+      "Bash(powershell -Command \"Write-Output ''***REMOVED***'' | npx vercel env add NEXT_PUBLIC_ADMIN_KEY preview --force\")",
+      "Bash(powershell -Command \"Write-Output ''***REMOVED***'' | npx vercel env add NEXT_PUBLIC_ADMIN_KEY development --force\")",
+      "Bash(printf:*)"
     ],
     "deny": [],
     "ask": []
