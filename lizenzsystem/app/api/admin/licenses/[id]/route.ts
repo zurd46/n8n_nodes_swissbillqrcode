@@ -4,7 +4,8 @@ import { ObjectId } from 'mongodb';
 
 function isAdmin(request: NextRequest): boolean {
   const authHeader = request.headers.get('authorization');
-  return authHeader === `Bearer ${process.env.ADMIN_API_KEY}`;
+  const adminKey = process.env.ADMIN_API_KEY || process.env.NEXT_PUBLIC_ADMIN_KEY;
+  return authHeader === `Bearer ${adminKey}`;
 }
 
 const planLimits: Record<string, number> = {
