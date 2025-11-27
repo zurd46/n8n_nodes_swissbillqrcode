@@ -10,7 +10,9 @@
       "Bash(node -e:*)",
       "Bash(node scripts/create-admin.mjs:*)",
       "Bash(cat:*)",
-      "Bash(findstr:*)"
+      "Bash(findstr:*)",
+      "Bash(node scripts/fix-env.mjs:*)",
+      "Bash(powershell -Command \"Write-Output ''***REMOVED***'' | npx vercel env add ADMIN_API_KEY production --force\")"
     ],
     "deny": [],
     "ask": []
