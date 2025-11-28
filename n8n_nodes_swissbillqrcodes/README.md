@@ -117,4 +117,4 @@ MIT License - see LICENSE file for details.
 
 ---
 
-Built with ❤️ in Switzerland by [ZurdAI](https://zurdai.ch)
+Built with ❤️ in Switzerland by [ZurdAI](https://zurdai.com)
