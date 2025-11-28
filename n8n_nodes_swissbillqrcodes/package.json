@@ -1,0 +1,63 @@
+{
+  "name": "@zurdai/n8n-nodes-swissbillqrcode",
+  "version": "1.0.0",
+  "description": "n8n custom node: Generate Swiss QR-Bills (QR-Rechnungen) compliant with ISO 20022 standard. Create payment slips for Switzerland and Liechtenstein.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && copy src\\swissqrbill.svg dist\\swissqrbill.svg",
+    "build:unix": "tsc -p tsconfig.json && cp src/swissqrbill.svg dist/swissqrbill.svg",
+    "test": "jest --runInBand",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "n8n",
+    "n8n-community-node-package",
+    "node",
+    "swiss",
+    "qr-bill",
+    "qr-rechnung",
+    "payment",
+    "invoice",
+    "switzerland",
+    "iso20022",
+    "banking"
+  ],
+  "author": "ZurdAI",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Zurd/n8n_nodes_swissbillqrcode"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "nodes": [
+      "dist/SwissBillQRCode.node.js"
+    ],
+    "credentials": [
+      "dist/Credentials/SwissBillQRCodeApi.credentials.js"
+    ]
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@types/pdfkit": "^0.17.4",
+    "pdfkit": "^0.15.2",
+    "swissqrbill": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.0",
+    "@types/node": "^24.10.1",
+    "jest": "^29.6.0",
+    "ts-jest": "^29.1.0",
+    "typescript": "^5.1.6"
+  },
+  "peerDependencies": {
+    "n8n-core": ">=1.0.0",
+    "n8n-workflow": ">=1.0.0"
+  }
+}
