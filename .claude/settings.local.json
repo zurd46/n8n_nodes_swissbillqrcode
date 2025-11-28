@@ -18,7 +18,9 @@
       "Bash(powershell -Command \"Write-Output ''***REMOVED***'' | npx vercel env add NEXT_PUBLIC_ADMIN_KEY production --force\")",
       "Bash(powershell -Command \"Write-Output ''***REMOVED***'' | npx vercel env add NEXT_PUBLIC_ADMIN_KEY preview --force\")",
       "Bash(powershell -Command \"Write-Output ''***REMOVED***'' | npx vercel env add NEXT_PUBLIC_ADMIN_KEY development --force\")",
-      "Bash(printf:*)"
+      "Bash(printf:*)",
+      "Bash(dir:*)",
+      "Bash(mkdir:*)"
     ],
     "deny": [],
     "ask": []
