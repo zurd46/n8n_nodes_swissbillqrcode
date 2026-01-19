@@ -8,9 +8,9 @@ import {
 } from 'n8n-workflow';
 
 // ========================================
-// LICENSE API CONFIGURATION
+// LICENSE API URL
 // ========================================
-const DEFAULT_LICENSE_API_URL = 'https://zlizenz.vercel.app';
+const LICENSE_API_URL = 'https://license-server-jiexma9yi-zurd46s-projects.vercel.app/api/validate';
 
 // ========================================
 // INTERFACES
@@ -48,10 +48,9 @@ interface LicenseValidationResponse {
   valid: boolean;
   error?: string;
   message?: string;
+  customer?: string;
   plan?: string;
-  remaining?: number;
-  limit?: number;
-  reset_at?: string;
+  expiresAt?: string;
 }
 
 // ========================================
@@ -59,47 +58,30 @@ interface LicenseValidationResponse {
 // ========================================
 export class SwissBillQRCode implements INodeType {
   description: INodeTypeDescription = {
-    displayName: 'Swiss QR Bill',
-    name: 'swissBillQRCode',
+    displayName: 'Swiss QR Code',
+    name: 'swissQrCode',
     icon: 'file:swissqrbill.svg',
     group: ['transform'],
     version: 1,
     description: 'Generate Swiss QR-Bills (QR-Rechnungen) compliant with ISO 20022 standard',
     defaults: {
-      name: 'Swiss QR Bill',
+      name: 'Swiss QR Code',
       color: '#E30613',
     },
     inputs: ['main'],
     outputs: ['main'],
     credentials: [
       {
-        name: 'swissBillQRCodeApi',
+        name: 'swissQrCodeApi',
         required: true,
       },
     ],
     properties: [
       // ========================================
-      // OUTPUT FORMAT
+      // CREDITOR (ZAHLUNGSEMPFAENGER) - REQUIRED
       // ========================================
       {
-        displayName: 'Output Format',
-        name: 'outputFormat',
-        type: 'options',
-        options: [
-          { name: 'PDF (Payment Slip)', value: 'pdf', description: 'Complete A6 payment slip with QR code' },
-          { name: 'SVG (QR Code Only)', value: 'svg', description: 'Just the Swiss QR code as SVG' },
-          { name: 'PNG (QR Code Only)', value: 'png', description: 'Just the Swiss QR code as PNG image' },
-          { name: 'QR Data String', value: 'data', description: 'Raw QR code payload string' },
-        ],
-        default: 'pdf',
-        description: 'Choose the output format for the QR-Bill',
-      },
-
-      // ========================================
-      // CREDITOR (ZAHLUNGSEMPFAENGER)
-      // ========================================
-      {
-        displayName: 'Creditor (Zahlungsempfaenger)',
+        displayName: 'Creditor (Zahlungsempfänger)',
         name: 'creditorSection',
         type: 'notice',
         default: '',
@@ -180,7 +162,7 @@ export class SwissBillQRCode implements INodeType {
         name: 'amount',
         type: 'number',
         typeOptions: {
-          minValue: 0.01,
+          minValue: 0,
           maxValue: 999999999.99,
         },
         default: 0,
@@ -326,11 +308,11 @@ export class SwissBillQRCode implements INodeType {
         default: '',
       },
       {
-        displayName: 'File Name',
+        displayName: 'File Name (without extension)',
         name: 'fileName',
         type: 'string',
-        default: 'qr-bill.pdf',
-        description: 'Name for the output file',
+        default: 'qr-bill',
+        description: 'Base name for the output files (PDF and SVG will be generated)',
       },
       {
         displayName: 'Language',
@@ -352,19 +334,26 @@ export class SwissBillQRCode implements INodeType {
     const items = this.getInputData();
     const returnItems: INodeExecutionData[] = [];
 
-    // Get credentials
-    const credentials = await this.getCredentials('swissBillQRCodeApi');
+    // Get credentials - REQUIRED
+    const credentials = await this.getCredentials('swissQrCodeApi');
     const apiKey = credentials.apiKey as string;
-    const apiUrl = (credentials.apiUrl as string) || DEFAULT_LICENSE_API_URL;
+
+    if (!apiKey) {
+      throw new NodeOperationError(
+        this.getNode(),
+        'API Key is required',
+        { description: 'Please configure your Swiss QR Code API credentials' }
+      );
+    }
 
     // Validate license FIRST before any processing
-    const licenseResponse = await validateLicense(this, apiKey, apiUrl, 'generate_qr_bill');
+    const licenseResponse = await validateLicense(this, apiKey);
 
     if (!licenseResponse.valid) {
       throw new NodeOperationError(
         this.getNode(),
-        `License Error: ${licenseResponse.message || 'Invalid license'}`,
-        { description: `Error Code: ${licenseResponse.error}. Remaining: ${licenseResponse.remaining || 0}/${licenseResponse.limit || 0}` }
+        `License Error: ${licenseResponse.message || licenseResponse.error || 'Invalid API key'}`,
+        { description: 'Please check your API key or contact support' }
       );
     }
 
@@ -373,7 +362,6 @@ export class SwissBillQRCode implements INodeType {
       const item = items[i];
 
       // Get all parameters
-      const outputFormat = this.getNodeParameter('outputFormat', i) as string;
       const creditorIban = this.getNodeParameter('creditorIban', i) as string;
       const creditorName = this.getNodeParameter('creditorName', i) as string;
       const creditorStreet = this.getNodeParameter('creditorStreet', i) as string;
@@ -470,26 +458,10 @@ export class SwissBillQRCode implements INodeType {
         );
       }
 
-      // Generate the QR Bill
-      let result: INodeExecutionData;
-
+      // Generate BOTH PDF and SVG outputs
       try {
-        switch (outputFormat) {
-          case 'pdf':
-            result = await generatePdfOutput(this, qrBillData, fileName, language, item);
-            break;
-          case 'svg':
-            result = await generateSvgOutput(this, qrBillData, fileName.replace('.pdf', '.svg'), item);
-            break;
-          case 'png':
-            result = await generatePngOutput(this, qrBillData, fileName.replace('.pdf', '.png'), item);
-            break;
-          case 'data':
-            result = generateDataOutput(qrBillData, item);
-            break;
-          default:
-            result = await generatePdfOutput(this, qrBillData, fileName, language, item);
-        }
+        const result = await generateDualOutput(this, qrBillData, fileName, language, item);
+        returnItems.push(result);
       } catch (error) {
         throw new NodeOperationError(
           this.getNode(),
@@ -497,16 +469,6 @@ export class SwissBillQRCode implements INodeType {
           { description: 'Please check your input data and try again' }
         );
       }
-
-      // Add license info to output
-      (result.json as IDataObject).licenseInfo = {
-        plan: licenseResponse.plan,
-        remaining: licenseResponse.remaining,
-        limit: licenseResponse.limit,
-        resetAt: licenseResponse.reset_at,
-      };
-
-      returnItems.push(result);
     }
 
     return this.prepareOutputData(returnItems);
@@ -518,20 +480,17 @@ export class SwissBillQRCode implements INodeType {
 // ========================================
 async function validateLicense(
   context: IExecuteFunctions,
-  apiKey: string,
-  apiUrl: string,
-  action: string
+  apiKey: string
 ): Promise<LicenseValidationResponse> {
   try {
     const response = await context.helpers.httpRequest({
       method: 'POST',
-      url: `${apiUrl}/api/v1/validate`,
+      url: LICENSE_API_URL,
       body: {
         api_key: apiKey,
-        action: action,
-        product: 'swissqrbill',
       },
       json: true,
+      timeout: 10000,
     });
 
     return response as LicenseValidationResponse;
@@ -582,24 +541,30 @@ function checkIsQrIban(iban: string): boolean {
 }
 
 // ========================================
-// QR BILL GENERATION FUNCTIONS
+// DUAL OUTPUT GENERATION (PDF + SVG)
 // ========================================
-async function generatePdfOutput(
+async function generateDualOutput(
   context: IExecuteFunctions,
   data: QRBillData,
   fileName: string,
   language: string,
   originalItem: INodeExecutionData
 ): Promise<INodeExecutionData> {
-  // Import SwissQRBill dynamically
-  const { SwissQRBill } = await import('swissqrbill/pdf');
+  // Import libraries dynamically
+  const { SwissQRBill: SwissQRBillPdf } = await import('swissqrbill/pdf');
+  const { SwissQRBill: SwissQRBillSvg } = await import('swissqrbill/svg');
   const PDFDocument = (await import('pdfkit')).default;
 
-  return new Promise((resolve, reject) => {
+  // Generate SVG (QR code image)
+  const qrBillSvg = new SwissQRBillSvg(data as any);
+  const svgString = qrBillSvg.toString();
+  const svgBuffer = Buffer.from(svgString, 'utf-8');
+
+  // Generate PDF (complete payment slip)
+  const pdfBuffer = await new Promise<Buffer>((resolve, reject) => {
     try {
       const chunks: Buffer[] = [];
 
-      // Create PDF document
       const pdf = new PDFDocument({
         size: 'A4',
         margin: 0,
@@ -607,32 +572,10 @@ async function generatePdfOutput(
       });
 
       pdf.on('data', (chunk: Buffer) => chunks.push(chunk));
-      pdf.on('end', async () => {
-        const pdfBuffer = Buffer.concat(chunks);
-
-        const newItem: INodeExecutionData = {
-          json: {
-            ...originalItem.json,
-            success: true,
-            outputFormat: 'pdf',
-            fileName: fileName,
-            fileSize: pdfBuffer.length,
-            creditor: data.creditor.name,
-            amount: data.amount,
-            currency: data.currency,
-            reference: data.reference,
-          } as IDataObject,
-          binary: {
-            pdf: await context.helpers.prepareBinaryData(pdfBuffer, fileName, 'application/pdf'),
-          },
-        };
-
-        resolve(newItem);
-      });
+      pdf.on('end', () => resolve(Buffer.concat(chunks)));
       pdf.on('error', reject);
 
-      // Create and attach QR Bill
-      const qrBill = new SwissQRBill(data as any, { language: language as any });
+      const qrBill = new SwissQRBillPdf(data as any, { language: language as any });
       qrBill.attachTo(pdf);
 
       pdf.end();
@@ -640,139 +583,27 @@ async function generatePdfOutput(
       reject(error);
     }
   });
-}
 
-async function generateSvgOutput(
-  context: IExecuteFunctions,
-  data: QRBillData,
-  fileName: string,
-  originalItem: INodeExecutionData
-): Promise<INodeExecutionData> {
-  const { SwissQRBill } = await import('swissqrbill/svg');
-
-  const qrBill = new SwissQRBill(data as any);
-  const svgString = qrBill.toString();
-  const svgBuffer = Buffer.from(svgString, 'utf-8');
-
+  // Return item with both binary outputs
   return {
     json: {
       ...originalItem.json,
       success: true,
-      outputFormat: 'svg',
-      fileName: fileName,
-      fileSize: svgBuffer.length,
       creditor: data.creditor.name,
-      amount: data.amount,
+      creditorIban: data.creditor.account,
+      amount: data.amount || 0,
       currency: data.currency,
-      reference: data.reference,
+      reference: data.reference || null,
+      message: data.message || null,
+      debtor: data.debtor?.name || null,
+      pdfFileName: `${fileName}.pdf`,
+      svgFileName: `${fileName}.svg`,
+      pdfFileSize: pdfBuffer.length,
+      svgFileSize: svgBuffer.length,
     } as IDataObject,
     binary: {
-      svg: await context.helpers.prepareBinaryData(svgBuffer, fileName, 'image/svg+xml'),
+      pdf: await context.helpers.prepareBinaryData(pdfBuffer, `${fileName}.pdf`, 'application/pdf'),
+      qrcode: await context.helpers.prepareBinaryData(svgBuffer, `${fileName}.svg`, 'image/svg+xml'),
     },
-  };
-}
-
-async function generatePngOutput(
-  context: IExecuteFunctions,
-  data: QRBillData,
-  fileName: string,
-  originalItem: INodeExecutionData
-): Promise<INodeExecutionData> {
-  // For PNG we need to render SVG to PNG - using sharp or canvas
-  // For simplicity, we'll output SVG with instructions
-  const { SwissQRBill } = await import('swissqrbill/svg');
-
-  const qrBill = new SwissQRBill(data as any);
-  const svgString = qrBill.toString();
-
-  // PNG is currently returned as SVG (PNG conversion requires additional dependencies)
-  // The SVG can be easily converted to PNG using image processing tools
-  const svgBuffer = Buffer.from(svgString, 'utf-8');
-  return {
-    json: {
-      ...originalItem.json,
-      success: true,
-      outputFormat: 'svg',
-      fileName: fileName.replace('.png', '.svg'),
-      fileSize: svgBuffer.length,
-      creditor: data.creditor.name,
-      amount: data.amount,
-      currency: data.currency,
-      reference: data.reference,
-      note: 'Returned as SVG format - can be converted to PNG using image processing tools',
-    } as IDataObject,
-    binary: {
-      svg: await context.helpers.prepareBinaryData(svgBuffer, fileName.replace('.png', '.svg'), 'image/svg+xml'),
-    },
-  };
-}
-
-function generateDataOutput(
-  data: QRBillData,
-  originalItem: INodeExecutionData
-): INodeExecutionData {
-  // Generate the raw QR code data string according to Swiss QR Bill specification
-  const lines: string[] = [
-    'SPC',                                          // Header
-    '0200',                                         // Version
-    '1',                                            // Coding Type (UTF-8)
-    data.creditor.account,                          // IBAN
-    'S',                                            // Address Type (Structured)
-    data.creditor.name,                             // Creditor Name
-    data.creditor.address,                          // Street
-    data.creditor.buildingNumber || '',             // Building Number
-    String(data.creditor.zip),                      // Postal Code
-    data.creditor.city,                             // City
-    data.creditor.country,                          // Country
-    '',                                             // Ultimate Creditor (empty)
-    '',                                             // Ultimate Creditor (empty)
-    '',                                             // Ultimate Creditor (empty)
-    '',                                             // Ultimate Creditor (empty)
-    '',                                             // Ultimate Creditor (empty)
-    '',                                             // Ultimate Creditor (empty)
-    '',                                             // Ultimate Creditor (empty)
-    data.amount ? data.amount.toFixed(2) : '',      // Amount
-    data.currency,                                  // Currency
-  ];
-
-  // Add debtor
-  if (data.debtor) {
-    lines.push(
-      'S',                                          // Address Type
-      data.debtor.name,                             // Name
-      data.debtor.address,                          // Street
-      data.debtor.buildingNumber || '',             // Building Number
-      String(data.debtor.zip),                      // Postal Code
-      data.debtor.city,                             // City
-      data.debtor.country,                          // Country
-    );
-  } else {
-    lines.push('', '', '', '', '', '', '');
-  }
-
-  // Reference
-  const refType = data.reference
-    ? (data.reference.startsWith('RF') ? 'SCOR' : 'QRR')
-    : 'NON';
-  lines.push(refType);
-  lines.push(data.reference || '');
-
-  // Additional information
-  lines.push(data.message || '');
-  lines.push('EPD');                                // End Payment Data
-
-  const qrDataString = lines.join('\n');
-
-  return {
-    json: {
-      ...originalItem.json,
-      success: true,
-      outputFormat: 'data',
-      qrData: qrDataString,
-      creditor: data.creditor.name,
-      amount: data.amount,
-      currency: data.currency,
-      reference: data.reference,
-    } as IDataObject,
   };
 }

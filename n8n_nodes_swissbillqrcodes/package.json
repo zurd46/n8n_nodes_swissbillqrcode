@@ -1,12 +1,11 @@
 {
-  "name": "@zurdai/n8n-nodes-swissbillqrcode",
+  "name": "@zurd46/n8n-nodes-swissqrcode",
   "version": "1.0.0",
   "description": "n8n custom node: Generate Swiss QR-Bills (QR-Rechnungen) compliant with ISO 20022 standard. Create payment slips for Switzerland and Liechtenstein.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
-    "build": "tsc -p tsconfig.json && copy src\\swissqrbill.svg dist\\swissqrbill.svg",
-    "build:unix": "tsc -p tsconfig.json && cp src/swissqrbill.svg dist/swissqrbill.svg",
+    "build": "tsc -p tsconfig.json && npx shx cp src/swissqrbill.svg dist/swissqrbill.svg",
     "test": "jest --runInBand",
     "prepublishOnly": "npm run build"
   },
@@ -35,7 +34,7 @@
       "dist/SwissBillQRCode.node.js"
     ],
     "credentials": [
-      "dist/Credentials/SwissBillQRCodeApi.credentials.js"
+      "dist/Credentials/SwissQrCodeApi.credentials.js"
     ]
   },
   "files": [
@@ -53,6 +52,7 @@
     "@types/jest": "^29.5.0",
     "@types/node": "^24.10.1",
     "jest": "^29.6.0",
+    "shx": "^0.4.0",
     "ts-jest": "^29.1.0",
     "typescript": "^5.1.6"
   },

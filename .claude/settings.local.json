@@ -20,7 +20,9 @@
       "Bash(powershell -Command \"Write-Output ''***REMOVED***'' | npx vercel env add NEXT_PUBLIC_ADMIN_KEY development --force\")",
       "Bash(printf:*)",
       "Bash(dir:*)",
-      "Bash(mkdir:*)"
+      "Bash(mkdir:*)",
+      "Bash(npx tsc:*)",
+      "Bash(copy srcswissqrbill.svg distswissqrbill.svg)"
     ],
     "deny": [],
     "ask": []

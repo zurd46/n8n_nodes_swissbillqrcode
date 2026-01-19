@@ -1,0 +1,6 @@
+# Private folder - NEVER commit this!
+private/
+
+# Licenses storage
+*.licenses.json
+licenses.json

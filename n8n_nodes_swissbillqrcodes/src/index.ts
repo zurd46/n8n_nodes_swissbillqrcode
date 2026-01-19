@@ -1,7 +1,7 @@
 import { SwissBillQRCode } from './SwissBillQRCode.node';
-import { SwissBillQRCodeApi } from './Credentials/SwissBillQRCodeApi.credentials';
+import { SwissQrCodeApi } from './Credentials/SwissQrCodeApi.credentials';
 
 module.exports = {
   nodes: [SwissBillQRCode],
-  credentials: [SwissBillQRCodeApi],
+  credentials: [SwissQrCodeApi],
 };
