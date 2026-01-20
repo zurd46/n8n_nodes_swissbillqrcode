@@ -8,11 +8,6 @@ import {
 } from 'n8n-workflow';
 
 // ========================================
-// LICENSE API URL
-// ========================================
-const LICENSE_API_URL = 'https://license-server-jiexma9yi-zurd46s-projects.vercel.app/api/validate';
-
-// ========================================
 // INTERFACES
 // ========================================
 interface QRBillCreditor {
@@ -44,15 +39,6 @@ interface QRBillData {
   additionalInformation?: string;
 }
 
-interface LicenseValidationResponse {
-  valid: boolean;
-  error?: string;
-  message?: string;
-  customer?: string;
-  plan?: string;
-  expiresAt?: string;
-}
-
 // ========================================
 // MAIN NODE CLASS
 // ========================================
@@ -70,12 +56,6 @@ export class SwissBillQRCode implements INodeType {
     },
     inputs: ['main'],
     outputs: ['main'],
-    credentials: [
-      {
-        name: 'swissQrCodeApi',
-        required: true,
-      },
-    ],
     properties: [
       // ========================================
       // CREDITOR (ZAHLUNGSEMPFAENGER) - REQUIRED
@@ -334,29 +314,6 @@ export class SwissBillQRCode implements INodeType {
     const items = this.getInputData();
     const returnItems: INodeExecutionData[] = [];
 
-    // Get credentials - REQUIRED
-    const credentials = await this.getCredentials('swissQrCodeApi');
-    const apiKey = credentials.apiKey as string;
-
-    if (!apiKey) {
-      throw new NodeOperationError(
-        this.getNode(),
-        'API Key is required',
-        { description: 'Please configure your Swiss QR Code API credentials' }
-      );
-    }
-
-    // Validate license FIRST before any processing
-    const licenseResponse = await validateLicense(this, apiKey);
-
-    if (!licenseResponse.valid) {
-      throw new NodeOperationError(
-        this.getNode(),
-        `License Error: ${licenseResponse.message || licenseResponse.error || 'Invalid API key'}`,
-        { description: 'Please check your API key or contact support' }
-      );
-    }
-
     // Process each input item
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
@@ -472,38 +429,6 @@ export class SwissBillQRCode implements INodeType {
     }
 
     return this.prepareOutputData(returnItems);
-  }
-}
-
-// ========================================
-// LICENSE VALIDATION
-// ========================================
-async function validateLicense(
-  context: IExecuteFunctions,
-  apiKey: string
-): Promise<LicenseValidationResponse> {
-  try {
-    const response = await context.helpers.httpRequest({
-      method: 'POST',
-      url: LICENSE_API_URL,
-      body: {
-        api_key: apiKey,
-      },
-      json: true,
-      timeout: 10000,
-    });
-
-    return response as LicenseValidationResponse;
-  } catch (error: any) {
-    // Handle HTTP errors
-    if (error.response?.body) {
-      return error.response.body as LicenseValidationResponse;
-    }
-    return {
-      valid: false,
-      error: 'CONNECTION_ERROR',
-      message: `Could not connect to license server: ${error.message}`,
-    };
   }
 }
 

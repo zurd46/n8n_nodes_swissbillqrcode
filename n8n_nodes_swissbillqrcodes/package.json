@@ -1,6 +1,6 @@
 {
   "name": "@zurd46/n8n-nodes-swissqrcode",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "n8n custom node: Generate Swiss QR-Bills (QR-Rechnungen) compliant with ISO 20022 standard. Create payment slips for Switzerland and Liechtenstein.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -32,9 +32,6 @@
     "n8nNodesApiVersion": 1,
     "nodes": [
       "dist/SwissBillQRCode.node.js"
-    ],
-    "credentials": [
-      "dist/Credentials/SwissQrCodeApi.credentials.js"
     ]
   },
   "files": [

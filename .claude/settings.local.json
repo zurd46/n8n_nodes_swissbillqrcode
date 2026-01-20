@@ -22,7 +22,9 @@
       "Bash(dir:*)",
       "Bash(mkdir:*)",
       "Bash(npx tsc:*)",
-      "Bash(copy srcswissqrbill.svg distswissqrbill.svg)"
+      "Bash(copy srcswissqrbill.svg distswissqrbill.svg)",
+      "Bash(npm audit:*)",
+      "Bash(npm version:*)"
     ],
     "deny": [],
     "ask": []
